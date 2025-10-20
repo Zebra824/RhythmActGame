@@ -1,0 +1,66 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using MyBehaviorTree;
+using System;
+
+public class TripleAttack : TaskNode, IDisposable
+{
+    private bool _isRunning = false;
+    private bool _isBeat = false;
+    public TripleAttack(string name) : base(name)
+    {
+        EventManager.Instance.AddListener(EventType.TripleAttack, OnTripleAttack);
+    }
+
+    public void Dispose()
+    {
+        EventManager.Instance.RemoveListener(EventType.TripleAttack, OnTripleAttack);
+    }
+
+    protected override NodeStatus Action(GameObject agent, Blackboard bb)
+    {
+        Animator animator = agent.GetComponent<Animator>();
+
+        if (!_isRunning)
+        {
+            AttackType attackType = agent.GetComponent<DemoBossController>().AttackType;
+            if (!_isBeat)
+            {
+                return NodeStatus.Failure;
+            }
+            
+            animator.SetTrigger("Attack3");
+            _isRunning = true;
+            agent.GetComponent<DemoBossController>().CanMove = false;
+            return NodeStatus.Running;
+        }
+        else
+        {
+            var stateInfo = animator.GetCurrentAnimatorStateInfo(0);
+            if (stateInfo.IsName("Attack3"))
+            {
+                if (stateInfo.normalizedTime >= 1.0f)
+                {
+                    _isRunning = false;
+                    _isBeat = false;
+                    agent.GetComponent<DemoBossController>().CanMove = true;
+                    return NodeStatus.Success;
+                }
+                return NodeStatus.Running;
+            }
+            else
+            {
+                _isRunning = false;
+                _isBeat = false;
+                agent.GetComponent<DemoBossController>().CanMove = true;
+                return NodeStatus.Failure;
+            }
+        }
+    }
+
+    private void OnTripleAttack()
+    {
+        _isBeat = true;
+    }
+}
